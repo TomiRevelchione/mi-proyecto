@@ -1,36 +1,220 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Monitor de vuelos — Japón 2027
 
-## Getting Started
+Script que consulta diariamente el precio de dos tramos (Buenos Aires ⇄ Roma y
+Roma ⇄ Tokio, abril 2027) vía [SerpApi](https://serpapi.com/google-flights-api)
+(motor `google_flights`) y manda un mail con el resumen y la variación
+histórica. Pensado para llegar a la ventana de compra (septiembre-noviembre
+2026 para un vuelo de abril 2027) sabiendo cuál es el precio bueno.
 
-First, run the development server:
+Solo usa la librería estándar de Python 3.11+ (nada que instalar).
+
+## ⚠️ Limitación importante: equipaje despachado
+
+**SerpApi no tiene un filtro de valija despachada.** Se verificó la
+documentación oficial antes de escribir el código:
+
+- El único parámetro de equipaje, `bags`, es de **equipaje de mano**, no de
+  valija despachada.
+- Existe un campo `baggage_prices` con precios reales de valija, pero **no
+  viene en la búsqueda principal**: hay que hacer una segunda consulta pasando
+  `booking_token`, lo que **duplicaría el consumo de cuota** (pasaría de
+  60 a 120 consultas/mes con solo 2 rutas). No se usa por eso.
+
+**Lo que el script hace en su lugar** (en este orden, tal como quedó
+diseñado):
+
+1. Revisa el campo `extensions` de cada opción de vuelo que devuelve Google.
+   Cuando una tarifa es Basic/Light, Google suele avisarlo ahí
+   (`"Checked baggage for a fee"`, `"Basic Economy"`, etc.). Esas opciones se
+   descartan.
+2. Sobre la opción más barata que queda, **igual se suma un recargo
+   configurable** (`suplemento_valija` en `RUTAS`, dentro de
+   `flight_monitor.py`), porque la ausencia del aviso NO es una confirmación
+   positiva de que la valija esté incluida — es solo que Google no marcó nada.
+3. El mail **siempre** muestra el precio base y el precio con recargo por
+   separado, y una frase explícita con el método usado (no queda escondido en
+   un comentario del código).
+
+En criollo: el número final es una **estimación conservadora**, no un precio
+de compra confirmado. Antes de pagar, siempre conviene abrir el link de
+Google Flights o el sitio de la aerolínea y confirmar que la tarifa incluye
+valija despachada.
+
+## Otra ambigüedad a verificar una vez a mano: ¿el precio ya es total para 2?
+
+La documentación de SerpApi tampoco aclara si el campo `price`, cuando se
+pide `adults=2`, ya es el **total para las 2 personas** o el precio **por
+pasajero**. El script asume que ya es el total
+(`PRECIO_YA_ES_TOTAL_PARA_TODOS_LOS_PASAJEROS = True` en
+`flight_monitor.py`), que es el comportamiento más reportado para búsquedas
+de ida y vuelta con más de un pasajero.
+
+**Verificalo una sola vez** antes de confiar en los números: agarrá una de
+las rutas y fechas, buscala manualmente en
+[google.com/flights](https://www.google.com/flights) con 2 adultos, y
+compará el precio que ves ahí contra el que te llegó por mail (restando el
+recargo por valija, que es un agregado del script). Si en el sitio ves la
+mitad del número del mail, cambiá el flag a `False` en la línea marcada como
+`PRECIO_YA_ES_TOTAL_PARA_TODOS_LOS_PASAJEROS`.
+
+## 1. Conseguir la API key de SerpApi
+
+1. Creá una cuenta en [serpapi.com](https://serpapi.com/users/sign_up).
+2. El plan gratuito da 100 búsquedas/mes — ver la sección de presupuesto más
+   abajo, con 2 rutas monitoreadas a diario alcanza (60/mes).
+3. Copiá la API key desde el [dashboard](https://serpapi.com/manage-api-key).
+
+## 2. Generar el app password de Gmail
+
+El envío usa SMTP de Gmail con app password (no la contraseña normal de la
+cuenta):
+
+1. Activá la verificación en dos pasos en tu cuenta de Google, si no la
+   tenés: [myaccount.google.com/security](https://myaccount.google.com/security).
+2. Andá a [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+3. Creá una app password nueva (nombre libre, por ejemplo "monitor-vuelos").
+4. Google te muestra una contraseña de 16 caracteres una sola vez — esa es
+   `SMTP_PASS`.
+
+## 3. Cargar los 4 secrets en GitHub
+
+En el repo: **Settings → Secrets and variables → Actions → New repository
+secret**, y cargar:
+
+| Secret | Valor |
+|---|---|
+| `SERPAPI_KEY` | La API key de SerpApi |
+| `SMTP_USER` | Tu dirección de Gmail completa |
+| `SMTP_PASS` | El app password de 16 caracteres (paso anterior) |
+| `MAIL_TO` | La dirección a la que querés que llegue el mail (puede ser la misma) |
+
+El workflow (`.github/workflows/monitor.yml`) los lee como variables de
+entorno; nunca están hardcodeados en el código.
+
+## 4. Probarlo sin gastar cuota
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 1. Genera preview.html usando los fixtures de fixtures/, sin llamar a la API
+python flight_monitor.py --dry-run --no-mail
+
+# 2. Abrí preview.html en el navegador y revisá que el diseño te sirva
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Para probar el path de error (una ruta sin resultados, esperable al
+principio porque abril 2027 todavía no está cargado), editá momentáneamente
+el `"fixture"` de una ruta en `RUTAS` para que apunte a
+`fixtures/route_sin_resultados.json`, corré de nuevo con `--dry-run
+--no-mail` y confirmá que el mail describe el error en vez de romper.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Cuando el HTML te convenza, probá el envío real de una vez (sigue sin gastar
+cuota de SerpApi porque `--dry-run` se mantiene):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+python flight_monitor.py --dry-run
+```
 
-## Learn More
+Recién cuando quieras consultar precios reales, sacá `--dry-run`:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+python flight_monitor.py
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Las variables de entorno (`SERPAPI_KEY`, `SMTP_USER`, `SMTP_PASS`,
+`MAIL_TO`) tienen que estar seteadas en la terminal para una corrida real,
+por ejemplo con un archivo `.env` cargado a mano o exportándolas antes de
+correr el script (no se commitea ningún secret; `.env` está en
+`.gitignore`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Para dispararlo manualmente en GitHub Actions sin esperar al cron: pestaña
+**Actions → Monitor de vuelos Japon 2027 → Run workflow**.
 
-## Deploy on Vercel
+## 5. Agregar más rutas / comparar otros hubs de escala
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`RUTAS`, arriba de `flight_monitor.py`, es una lista de diccionarios. Para
+sumar un hub alternativo (por ejemplo Madrid en vez de Roma), agregá un
+elemento nuevo con un `"codigo"` único:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```python
+{
+    "codigo": "B_MAD",
+    "nombre": "Madrid (MAD) - Tokio (TYO)",
+    "origen": "MAD",
+    "destino": "TYO",
+    "ida": "2027-04-12",
+    "vuelta": "2027-04-24",
+    "suplemento_valija": 140,
+    "fixture": DIRECTORIO_BASE / "fixtures" / "route_b.json",
+},
+```
+
+Ya hay 3 hubs alternativos (MAD, IST, DOH) comentados al final de `RUTAS`,
+listos para descomentar. **Ojo con la cuota**: cada ruta nueva son ~30
+consultas más por mes si corre todos los días (ver abajo).
+
+El total del viaje que se calcula en el mail siempre es la suma de **todas**
+las rutas que tengan éxito ese día — si comparás varios hubs a la vez, vas a
+querer mirar cada tarjeta por separado en vez del bloque de total, o ajustar
+`RUTAS` para dejar activa una sola combinación por vez.
+
+## Presupuesto de consultas a SerpApi
+
+El plan gratuito de SerpApi da 100 búsquedas/mes. Con el cron diario:
+
+- 2 rutas × 1 consulta/día × ~30 días = **60 consultas/mes**.
+- Cada ruta adicional (MAD, IST, DOH...) suma ~30 consultas/mes más.
+
+Si te quedás corto de cuota (por ejemplo al activar un tercer hub), la forma
+más simple de bajar el consumo es correr día por medio en vez de todos los
+días. En `.github/workflows/monitor.yml`, cambiar:
+
+```yaml
+- cron: "0 12 * * *"        # todos los días a las 12:00 UTC
+```
+
+por:
+
+```yaml
+- cron: "0 12 */2 * *"      # día por medio
+```
+
+## Manejo de errores
+
+Abril 2027 está lejos: las aerolíneas suelen cargar la malla de horarios
+recién ~360 días antes de la fecha de vuelo, así que al principio es
+esperable que alguna ruta devuelva vacío.
+
+- Si una ruta falla (sin resultados, error de red, error de SerpApi), el
+  mail se manda igual con las rutas que sí funcionaron; la que falló aparece
+  con el motivo del error a la vista, no oculto en logs.
+- Nunca se escribe un precio nulo o inválido en `prices.json` — solo se
+  persisten resultados exitosos.
+- El script no crashea por una ruta caída: `flight_monitor.py` sale con
+  código 0 si el mail se pudo mandar (o el archivo local se pudo escribir en
+  `--no-mail`), aunque alguna ruta individual haya fallado. Solo sale con
+  código distinto de 0 si el envío del mail en sí mismo falla.
+
+## Estructura del repo
+
+```
+flight_monitor.py              # script principal, toda la config arriba del archivo
+.github/workflows/monitor.yml  # cron diario 09:00 ARG + workflow_dispatch
+fixtures/                      # respuestas de ejemplo de SerpApi, para --dry-run
+  route_a.json                 # EZE-FCO con una tarifa basica (se descarta) y una normal
+  route_b.json                 # FCO-TYO, mismo patron
+  route_sin_resultados.json    # simula "Google no devolvio resultados" para probar errores
+preview.html                   # ejemplo del mail generado con --dry-run --no-mail
+prices.json                    # historico, se crea y commitea solo, no tocar a mano
+```
+
+## Notas de diseño (por si hay que retocar algo)
+
+- El texto de `extensions` que usa el heurístico de equipaje viene en inglés
+  a propósito (`hl=en`); si se cambia el idioma de resultados hay que
+  actualizar `PALABRAS_CLAVE_SIN_VALIJA` a juego.
+- El historial (`prices.json`) solo se actualiza en corridas reales
+  (sin `--dry-run`), para que los datos de los fixtures nunca contaminen el
+  histórico real de precios.
+- Si se corre el script dos veces el mismo día (por ejemplo, cron +
+  `workflow_dispatch` manual), la segunda corrida **reemplaza** la entrada
+  del día en vez de duplicarla, así el mínimo histórico y la variación
+  "vs. ayer" no se distorsionan.

@@ -1,0 +1,17 @@
+{
+  "search_metadata": {
+    "status": "Success",
+    "google_flights_url": "https://www.google.com/travel/flights?q=Flights%20from%20FCO%20to%20TYO"
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "departure_id": "FCO",
+    "arrival_id": "TYO",
+    "outbound_date": "2027-04-12",
+    "return_date": "2027-04-24",
+    "adults": 2,
+    "currency": "USD",
+    "type": "1"
+  },
+  "error": "Google hasn't returned any results for this query."
+}

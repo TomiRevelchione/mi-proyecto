@@ -1,0 +1,42 @@
+name: Monitor de vuelos Japon 2027
+
+on:
+  schedule:
+    # 12:00 UTC = 09:00 hora Argentina (ARG no tiene horario de verano, offset fijo -03:00)
+    - cron: "0 12 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Correr el monitor
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python flight_monitor.py
+
+      - name: Commitear historico actualizado
+        run: |
+          git config user.name "flight-monitor-bot"
+          git config user.email "actions@github.com"
+          git add prices.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Actualizar historico de precios ($(date -u +%Y-%m-%d))"
+            git push
+          else
+            echo "Sin cambios en prices.json, no se commitea nada."
+          fi

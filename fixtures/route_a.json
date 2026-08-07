@@ -1,0 +1,137 @@
+{
+  "search_metadata": {
+    "status": "Success",
+    "google_flights_url": "https://www.google.com/travel/flights?q=Flights%20from%20EZE%20to%20FCO"
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "departure_id": "EZE",
+    "arrival_id": "FCO",
+    "outbound_date": "2027-04-10",
+    "return_date": "2027-04-25",
+    "adults": 2,
+    "currency": "USD",
+    "type": "1"
+  },
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeropuerto Internacional Ministro Pistarini", "id": "EZE", "time": "2027-04-10 23:15"},
+          "arrival_airport": {"name": "Aeropuerto Adolfo Suárez Madrid-Barajas", "id": "MAD", "time": "2027-04-11 16:40"},
+          "duration": 745,
+          "airline": "Iberia",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IB.png",
+          "flight_number": "IB 6842",
+          "travel_class": "Economy"
+        },
+        {
+          "departure_airport": {"name": "Aeropuerto Adolfo Suárez Madrid-Barajas", "id": "MAD", "time": "2027-04-11 18:55"},
+          "arrival_airport": {"name": "Aeropuerto Leonardo da Vinci de Fiumicino", "id": "FCO", "time": "2027-04-11 21:05"},
+          "duration": 130,
+          "airline": "Iberia",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IB.png",
+          "flight_number": "IB 3256",
+          "travel_class": "Economy"
+        }
+      ],
+      "layovers": [
+        {"duration": 135, "name": "Aeropuerto Adolfo Suárez Madrid-Barajas", "id": "MAD"}
+      ],
+      "total_duration": 1010,
+      "carbon_emissions": {"this_flight": 612000, "typical_for_this_route": 598000, "difference_percent": 2},
+      "price": 780,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IB.png",
+      "extensions": [
+        "Basic Economy",
+        "Checked baggage for a fee",
+        "Bag and fare conditions depend on the return flight"
+      ],
+      "departure_token": "EJEMPLO_TOKEN_A_1"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeropuerto Internacional Ministro Pistarini", "id": "EZE", "time": "2027-04-10 21:50"},
+          "arrival_airport": {"name": "Aeropuerto de Barcelona-El Prat", "id": "BCN", "time": "2027-04-11 15:10"},
+          "duration": 740,
+          "airline": "Level",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/XY.png",
+          "flight_number": "XY 5122",
+          "travel_class": "Economy"
+        },
+        {
+          "departure_airport": {"name": "Aeropuerto de Barcelona-El Prat", "id": "BCN", "time": "2027-04-11 18:20"},
+          "arrival_airport": {"name": "Aeropuerto Leonardo da Vinci de Fiumicino", "id": "FCO", "time": "2027-04-11 20:10"},
+          "duration": 110,
+          "airline": "Vueling",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/VY.png",
+          "flight_number": "VY 6031",
+          "travel_class": "Economy"
+        }
+      ],
+      "layovers": [
+        {"duration": 190, "name": "Aeropuerto de Barcelona-El Prat", "id": "BCN"}
+      ],
+      "total_duration": 1040,
+      "carbon_emissions": {"this_flight": 655000, "typical_for_this_route": 598000, "difference_percent": 9},
+      "price": 845,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/XY.png",
+      "extensions": [
+        "Average legroom (30 in)",
+        "In-seat power & USB outlets",
+        "Carbon emissions estimate: 655 kg"
+      ],
+      "departure_token": "EJEMPLO_TOKEN_A_2"
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeropuerto Internacional Ministro Pistarini", "id": "EZE", "time": "2027-04-10 22:30"},
+          "arrival_airport": {"name": "Aeropuerto de Paris-Charles de Gaulle", "id": "CDG", "time": "2027-04-11 15:55"},
+          "duration": 745,
+          "airline": "Air France",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AF.png",
+          "flight_number": "AF 2280",
+          "travel_class": "Economy"
+        },
+        {
+          "departure_airport": {"name": "Aeropuerto de Paris-Charles de Gaulle", "id": "CDG", "time": "2027-04-11 18:40"},
+          "arrival_airport": {"name": "Aeropuerto Leonardo da Vinci de Fiumicino", "id": "FCO", "time": "2027-04-11 20:35"},
+          "duration": 115,
+          "airline": "Air France",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AF.png",
+          "flight_number": "AF 1584",
+          "travel_class": "Economy"
+        }
+      ],
+      "layovers": [
+        {"duration": 165, "name": "Aeropuerto de Paris-Charles de Gaulle", "id": "CDG"}
+      ],
+      "total_duration": 1025,
+      "carbon_emissions": {"this_flight": 640000, "typical_for_this_route": 598000, "difference_percent": 7},
+      "price": 910,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AF.png",
+      "extensions": [
+        "Average legroom (31 in)",
+        "Wi-Fi for a fee"
+      ],
+      "departure_token": "EJEMPLO_TOKEN_A_3"
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 780,
+    "price_level": "low",
+    "typical_price_range": [850, 1050],
+    "price_history": [
+      [1754121600, 900],
+      [1754208000, 880],
+      [1754294400, 845]
+    ]
+  }
+}
