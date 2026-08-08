@@ -1,0 +1,17 @@
+{
+  "rutas": {
+    "A": [
+      {
+        "aerolinea": "LEVEL",
+        "duracion_min": 1385,
+        "escalas": 1,
+        "fecha": "2026-08-08",
+        "precio_base": 2901.0,
+        "precio_final": 3021.0,
+        "price_level": "typical",
+        "recargo": 120.0
+      }
+    ]
+  },
+  "totales": []
+}
