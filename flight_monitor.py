@@ -100,9 +100,15 @@ RUTAS = [
     },
     {
         "codigo": "B",
-        "nombre": "Roma (FCO) - Tokio (TYO)",
+        "nombre": "Roma (FCO) - Tokio (NRT/HND)",
         "origen": "FCO",
-        "destino": "TYO",
+        # "TYO" (codigo metropolitano) no devolvia resultados via SerpApi aunque
+        # el mismo buscador SI trae resultados en el sitio de Google Flights:
+        # la doc de SerpApi solo confirma explicitamente codigos de aeropuerto
+        # individuales separados por coma para arrival_id/departure_id, no
+        # codigos de ciudad/metro. Por eso se listan los dos aeropuertos de
+        # Tokio a mano en vez de depender de "TYO".
+        "destino": "NRT,HND",
         "ida": "2027-04-12",
         "vuelta": "2027-04-24",
         "suplemento_valija": 140,  # USD, total para 2 pax.
@@ -111,9 +117,9 @@ RUTAS = [
     # --- Hubs alternativos para comparar (descomentar para activar) ---
     # {
     #     "codigo": "B_MAD",
-    #     "nombre": "Madrid (MAD) - Tokio (TYO)",
+    #     "nombre": "Madrid (MAD) - Tokio (NRT/HND)",
     #     "origen": "MAD",
-    #     "destino": "TYO",
+    #     "destino": "NRT,HND",
     #     "ida": "2027-04-12",
     #     "vuelta": "2027-04-24",
     #     "suplemento_valija": 140,
@@ -121,9 +127,9 @@ RUTAS = [
     # },
     # {
     #     "codigo": "B_IST",
-    #     "nombre": "Estambul (IST) - Tokio (TYO)",
+    #     "nombre": "Estambul (IST) - Tokio (NRT/HND)",
     #     "origen": "IST",
-    #     "destino": "TYO",
+    #     "destino": "NRT,HND",
     #     "ida": "2027-04-12",
     #     "vuelta": "2027-04-24",
     #     "suplemento_valija": 140,
@@ -131,9 +137,9 @@ RUTAS = [
     # },
     # {
     #     "codigo": "B_DOH",
-    #     "nombre": "Doha (DOH) - Tokio (TYO)",
+    #     "nombre": "Doha (DOH) - Tokio (NRT/HND)",
     #     "origen": "DOH",
-    #     "destino": "TYO",
+    #     "destino": "NRT,HND",
     #     "ida": "2027-04-12",
     #     "vuelta": "2027-04-24",
     #     "suplemento_valija": 140,
@@ -264,6 +270,18 @@ def procesar_ruta(ruta: dict, dry_run: bool) -> dict:
         precio_base, precio_final, recargo = calcular_precios(ruta, elegido)
         info_vuelo = resumir_vuelo(elegido)
         price_level = respuesta.get("price_insights", {}).get("price_level")
+
+        # Diagnostico temporal: confirma si "flights" trae solo el tramo de
+        # ida o el viaje completo (ida+vuelta). Ver README, seccion "Notas de
+        # diseño", antes de tocar esto.
+        tramos = elegido.get("flights", [])
+        if tramos:
+            print(
+                f"[debug] Ruta {ruta['codigo']}: {len(tramos)} tramo(s) "
+                f"{tramos[0]['departure_airport']['id']} {tramos[0]['departure_airport']['time']} "
+                f"-> {tramos[-1]['arrival_airport']['id']} {tramos[-1]['arrival_airport']['time']}",
+                file=sys.stderr,
+            )
 
         return {
             "codigo": ruta["codigo"],
