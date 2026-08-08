@@ -2,12 +2,12 @@
   "rutas": {
     "A": [
       {
-        "aerolinea": "LEVEL",
-        "duracion_min": 1385,
-        "escalas": 1,
+        "aerolinea": "LEVEL / Vueling",
+        "duracion_min": 2610,
+        "escalas": 2,
         "fecha": "2026-08-08",
-        "precio_base": 2901.0,
-        "precio_final": 3021.0,
+        "precio_base": 2291.0,
+        "precio_final": 2411.0,
         "price_level": "typical",
         "recargo": 120.0
       }
@@ -15,8 +15,8 @@
     "B": [
       {
         "aerolinea": "Etihad",
-        "duracion_min": 1845,
-        "escalas": 1,
+        "duracion_min": 3725,
+        "escalas": 2,
         "fecha": "2026-08-08",
         "precio_base": 2282.0,
         "precio_final": 2422.0,
@@ -28,7 +28,7 @@
   "totales": [
     {
       "fecha": "2026-08-08",
-      "total": 5443.0
+      "total": 4833.0
     }
   ]
 }
