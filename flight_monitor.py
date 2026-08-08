@@ -61,6 +61,13 @@ PRECIO_YA_ES_TOTAL_PARA_TODOS_LOS_PASAJEROS = True
 # --- Umbral para el asunto del mail ---
 UMBRAL_BAJA_PORCENTAJE = 3.0  # % de baja vs. el dia anterior para el prefijo "bajo"
 
+# --- Filtros de calidad de vuelo (no negociables, se aplican ANTES del precio) ---
+# El objetivo es el vuelo mas barato pero no cualquier cosa. Se aplican por
+# separado a cada tramo (ida y vuelta se evaluan cada uno como "un vuelo"):
+# una vuelta con 2 escalas no se compensa con una ida directa.
+MAX_ESCALAS_POR_TRAMO = 1
+MAX_DURACION_HORAS_POR_TRAMO = 25  # vuelo + escala incluida, NO tiempo en destino
+
 # --- Equipaje despachado ---
 # SerpApi/google_flights NO tiene un filtro de valija despachada (el parametro
 # "bags" es de equipaje de mano). Existe un campo baggage_prices con precios
@@ -236,6 +243,15 @@ def es_tarifa_sin_valija(extensions: list) -> bool:
     return any(palabra in texto for palabra in PALABRAS_CLAVE_SIN_VALIJA)
 
 
+def cantidad_escalas(opcion: dict) -> int:
+    return max(len(opcion.get("flights", [])) - 1, 0)
+
+
+def cumple_filtros_de_calidad(opcion: dict) -> bool:
+    limite_min = MAX_DURACION_HORAS_POR_TRAMO * 60
+    return cantidad_escalas(opcion) <= MAX_ESCALAS_POR_TRAMO and opcion.get("total_duration", 0) <= limite_min
+
+
 def elegir_mejor_opcion(respuesta: dict) -> tuple[dict, str]:
     """Devuelve (opcion_elegida, metodo_valija). Lanza RuntimeError si no hay datos."""
     if "error" in respuesta:
@@ -245,7 +261,14 @@ def elegir_mejor_opcion(respuesta: dict) -> tuple[dict, str]:
     if not opciones:
         raise RuntimeError("Google no devolvio vuelos para esta ruta/fecha (probablemente la malla todavia no esta cargada)")
 
-    con_valija_probable = [o for o in opciones if not es_tarifa_sin_valija(o.get("extensions", []))]
+    aceptables = [o for o in opciones if cumple_filtros_de_calidad(o)]
+    if not aceptables:
+        raise RuntimeError(
+            f"Google devolvio {len(opciones)} opcion(es) pero ninguna cumple el limite de "
+            f"{MAX_ESCALAS_POR_TRAMO} escala(s) y {MAX_DURACION_HORAS_POR_TRAMO}h por tramo"
+        )
+
+    con_valija_probable = [o for o in aceptables if not es_tarifa_sin_valija(o.get("extensions", []))]
 
     if con_valija_probable:
         elegido = min(con_valija_probable, key=lambda o: o["price"])
@@ -255,11 +278,11 @@ def elegir_mejor_opcion(respuesta: dict) -> tuple[dict, str]:
             "confirma de forma positiva que la valija este incluida."
         )
     else:
-        elegido = min(opciones, key=lambda o: o["price"])
+        elegido = min(aceptables, key=lambda o: o["price"])
         metodo = (
-            "Sin confirmar: TODAS las opciones devueltas por Google aparecen marcadas como "
-            "tarifa basica/sin valija. Se muestra la mas barata igual, con el suplemento sumado, "
-            "pero conviene revisar manualmente antes de comprar."
+            "Sin confirmar: TODAS las opciones que cumplen el limite de escalas/duracion aparecen "
+            "marcadas como tarifa basica/sin valija. Se muestra la mas barata igual, con el "
+            "suplemento sumado, pero conviene revisar manualmente antes de comprar."
         )
     return elegido, metodo
 

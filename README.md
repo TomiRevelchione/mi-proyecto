@@ -69,6 +69,24 @@ el futuro sumás otro hub con código metropolitano (por ejemplo `LON` para
 Londres), mejor listar los aeropuertos individuales a mano por la misma
 razón.
 
+## Filtro de escalas y duración (no negociable)
+
+El objetivo es el vuelo más barato, pero no cualquiera: antes de mirar el
+precio, el script descarta las opciones que no cumplan **como máximo 1
+escala** y **máximo 25 horas** (vuelo + escala incluida, sin contar el
+tiempo ya en destino) — configurable en `MAX_ESCALAS_POR_TRAMO` y
+`MAX_DURACION_HORAS_POR_TRAMO`, arriba de `flight_monitor.py`.
+
+Este filtro se aplica **por tramo**: la ida y la vuelta se evalúan cada una
+por separado (una vuelta con 2 escalas descarta la vuelta aunque la ida sea
+directa). Recién sobre las opciones que pasan el filtro se aplica la
+heurística de precio/equipaje de la sección anterior.
+
+Si para una fecha **ninguna** opción cumple el filtro, la ruta se reporta
+como fallida ese día (mismo tratamiento que "Google no devolvió resultados"
+— ver "Manejo de errores" más abajo): no se inventa ni se relaja el límite
+para forzar un resultado, y no se guarda nada en `prices.json`.
+
 ## Otra ambigüedad a verificar una vez a mano: ¿el precio ya es total para 2?
 
 La documentación de SerpApi tampoco aclara si el campo `price`, cuando se
