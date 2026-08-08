@@ -67,6 +67,7 @@ UMBRAL_BAJA_PORCENTAJE = 3.0  # % de baja vs. el dia anterior para el prefijo "b
 # una vuelta con 2 escalas no se compensa con una ida directa.
 MAX_ESCALAS_POR_TRAMO = 1
 MAX_DURACION_HORAS_POR_TRAMO = 25  # vuelo + escala incluida, NO tiempo en destino
+MAX_ESPERA_ESCALA_HORAS = 3  # tiempo maximo de espera EN cada escala individual
 
 # --- Equipaje despachado ---
 # SerpApi/google_flights NO tiene un filtro de valija despachada (el parametro
@@ -249,7 +250,14 @@ def cantidad_escalas(opcion: dict) -> int:
 
 def cumple_filtros_de_calidad(opcion: dict) -> bool:
     limite_min = MAX_DURACION_HORAS_POR_TRAMO * 60
-    return cantidad_escalas(opcion) <= MAX_ESCALAS_POR_TRAMO and opcion.get("total_duration", 0) <= limite_min
+    limite_espera_min = MAX_ESPERA_ESCALA_HORAS * 60
+    if cantidad_escalas(opcion) > MAX_ESCALAS_POR_TRAMO:
+        return False
+    if opcion.get("total_duration", 0) > limite_min:
+        return False
+    if any(l.get("duration", 0) > limite_espera_min for l in opcion.get("layovers", [])):
+        return False
+    return True
 
 
 def elegir_mejor_opcion(respuesta: dict) -> tuple[dict, str]:
@@ -265,7 +273,8 @@ def elegir_mejor_opcion(respuesta: dict) -> tuple[dict, str]:
     if not aceptables:
         raise RuntimeError(
             f"Google devolvio {len(opciones)} opcion(es) pero ninguna cumple el limite de "
-            f"{MAX_ESCALAS_POR_TRAMO} escala(s) y {MAX_DURACION_HORAS_POR_TRAMO}h por tramo"
+            f"{MAX_ESCALAS_POR_TRAMO} escala(s), {MAX_DURACION_HORAS_POR_TRAMO}h por tramo y "
+            f"{MAX_ESPERA_ESCALA_HORAS}h de espera maxima en cada escala"
         )
 
     con_valija_probable = [o for o in aceptables if not es_tarifa_sin_valija(o.get("extensions", []))]

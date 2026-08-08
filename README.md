@@ -72,10 +72,17 @@ razón.
 ## Filtro de escalas y duración (no negociable)
 
 El objetivo es el vuelo más barato, pero no cualquiera: antes de mirar el
-precio, el script descarta las opciones que no cumplan **como máximo 1
-escala** y **máximo 25 horas** (vuelo + escala incluida, sin contar el
-tiempo ya en destino) — configurable en `MAX_ESCALAS_POR_TRAMO` y
-`MAX_DURACION_HORAS_POR_TRAMO`, arriba de `flight_monitor.py`.
+precio, el script descarta las opciones que no cumplan **todo** esto:
+
+- Como máximo **1 escala**.
+- Como máximo **25 horas** en total (vuelo + escala incluida, sin contar el
+  tiempo ya en destino).
+- Como máximo **3 horas de espera en la escala** (si hay 2 tramos con más
+  tiempo muerto que eso en el medio, se descarta aunque el total de arriba
+  todavía entre en las 25hs).
+
+Configurable en `MAX_ESCALAS_POR_TRAMO`, `MAX_DURACION_HORAS_POR_TRAMO` y
+`MAX_ESPERA_ESCALA_HORAS`, arriba de `flight_monitor.py`.
 
 Este filtro se aplica **por tramo**: la ida y la vuelta se evalúan cada una
 por separado (una vuelta con 2 escalas descarta la vuelta aunque la ida sea
