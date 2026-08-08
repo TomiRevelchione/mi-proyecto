@@ -2,12 +2,12 @@
   "rutas": {
     "A": [
       {
-        "aerolinea": "LEVEL / Vueling",
-        "duracion_min": 2610,
+        "aerolinea": "Iberia",
+        "duracion_min": 1910,
         "escalas": 2,
         "fecha": "2026-08-08",
-        "precio_base": 2291.0,
-        "precio_final": 2411.0,
+        "precio_base": 3684.0,
+        "precio_final": 3804.0,
         "price_level": "low",
         "recargo": 120.0
       }
@@ -28,7 +28,7 @@
   "totales": [
     {
       "fecha": "2026-08-08",
-      "total": 5314.0
+      "total": 6707.0
     }
   ]
 }
