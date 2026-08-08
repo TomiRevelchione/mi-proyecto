@@ -15,11 +15,11 @@
     "B": [
       {
         "aerolinea": "Etihad",
-        "duracion_min": 3725,
+        "duracion_min": 2255,
         "escalas": 2,
         "fecha": "2026-08-08",
-        "precio_base": 2282.0,
-        "precio_final": 2422.0,
+        "precio_base": 2763.0,
+        "precio_final": 2903.0,
         "price_level": "typical",
         "recargo": 140.0
       }
@@ -28,7 +28,7 @@
   "totales": [
     {
       "fecha": "2026-08-08",
-      "total": 4833.0
+      "total": 5314.0
     }
   ]
 }
