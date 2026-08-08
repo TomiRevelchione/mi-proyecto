@@ -1,0 +1,102 @@
+{
+  "search_metadata": {
+    "status": "Success",
+    "google_flights_url": "https://www.google.com/travel/flights?q=Flights%20from%20FCO%20to%20NRT,HND"
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "departure_id": "FCO",
+    "arrival_id": "NRT,HND",
+    "outbound_date": "2027-04-12",
+    "return_date": "2027-04-24",
+    "adults": 2,
+    "currency": "USD",
+    "type": "1",
+    "departure_token": "EJEMPLO_TOKEN_B_2"
+  },
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeropuerto Internacional de Narita", "id": "NRT", "time": "2027-04-24 17:40"},
+          "arrival_airport": {"name": "Aeropuerto de Ámsterdam-Schiphol", "id": "AMS", "time": "2027-04-24 22:05"},
+          "duration": 745,
+          "airline": "KLM",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KL.png",
+          "flight_number": "KL 868",
+          "travel_class": "Economy"
+        },
+        {
+          "departure_airport": {"name": "Aeropuerto de Ámsterdam-Schiphol", "id": "AMS", "time": "2027-04-25 00:15"},
+          "arrival_airport": {"name": "Aeropuerto Leonardo da Vinci de Fiumicino", "id": "FCO", "time": "2027-04-25 02:30"},
+          "duration": 135,
+          "airline": "KLM",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KL.png",
+          "flight_number": "KL 1619",
+          "travel_class": "Economy"
+        }
+      ],
+      "layovers": [
+        {"duration": 130, "name": "Aeropuerto de Ámsterdam-Schiphol", "id": "AMS"}
+      ],
+      "total_duration": 1010,
+      "carbon_emissions": {"this_flight": 795000, "typical_for_this_route": 810000, "difference_percent": -2},
+      "price": 1290,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KL.png",
+      "extensions": [
+        "Average legroom (31 in)",
+        "In-seat power & USB outlets",
+        "On-demand video"
+      ],
+      "booking_token": "EJEMPLO_BOOKING_B_1"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeropuerto Internacional de Haneda", "id": "HND", "time": "2027-04-24 23:50"},
+          "arrival_airport": {"name": "Aeropuerto de Frankfurt", "id": "FRA", "time": "2027-04-25 05:35"},
+          "duration": 705,
+          "airline": "Lufthansa",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/LH.png",
+          "flight_number": "LH 717",
+          "travel_class": "Economy Light"
+        },
+        {
+          "departure_airport": {"name": "Aeropuerto de Frankfurt", "id": "FRA", "time": "2027-04-25 07:20"},
+          "arrival_airport": {"name": "Aeropuerto Leonardo da Vinci de Fiumicino", "id": "FCO", "time": "2027-04-25 09:15"},
+          "duration": 115,
+          "airline": "Lufthansa",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/LH.png",
+          "flight_number": "LH 1969",
+          "travel_class": "Economy Light"
+        }
+      ],
+      "layovers": [
+        {"duration": 105, "name": "Aeropuerto de Frankfurt", "id": "FRA"}
+      ],
+      "total_duration": 925,
+      "carbon_emissions": {"this_flight": 780000, "typical_for_this_route": 810000, "difference_percent": -4},
+      "price": 1150,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/LH.png",
+      "extensions": [
+        "Light fare",
+        "Checked baggage for a fee",
+        "Bag and fare conditions depend on the return flight"
+      ],
+      "booking_token": "EJEMPLO_BOOKING_B_2"
+    }
+  ],
+  "other_flights": [],
+  "price_insights": {
+    "lowest_price": 1150,
+    "price_level": "typical",
+    "typical_price_range": [1200, 1500],
+    "price_history": [
+      [1754121600, 1350],
+      [1754208000, 1310],
+      [1754294400, 1290]
+    ]
+  }
+}

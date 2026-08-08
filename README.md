@@ -16,9 +16,10 @@ documentación oficial antes de escribir el código:
 - El único parámetro de equipaje, `bags`, es de **equipaje de mano**, no de
   valija despachada.
 - Existe un campo `baggage_prices` con precios reales de valija, pero **no
-  viene en la búsqueda principal**: hay que hacer una segunda consulta pasando
-  `booking_token`, lo que **duplicaría el consumo de cuota** (pasaría de
-  60 a 120 consultas/mes con solo 2 rutas). No se usa por eso.
+  viene en la búsqueda principal**: hay que hacer una consulta aparte pasando
+  `booking_token`. Como el itinerario completo (ver más abajo) ya necesita
+  2 consultas por ruta, sumar esta sería una tercera — **triplicaría** el
+  consumo de cuota en vez de duplicarlo. No se usa por eso.
 
 **Lo que el script hace en su lugar** (en este orden, tal como quedó
 diseñado):
@@ -40,6 +41,34 @@ de compra confirmado. Antes de pagar, siempre conviene abrir el link de
 Google Flights o el sitio de la aerolínea y confirmar que la tarifa incluye
 valija despachada.
 
+## Por qué cada ruta gasta 2 consultas (ida + vuelta)
+
+Para una búsqueda ida y vuelta, `google_flights` no devuelve el viaje
+completo en una sola llamada: la primera respuesta solo trae **opciones de
+ida**, cada una con un `departure_token`. Para obtener las opciones de
+**vuelta** que matchean (y el precio total combinado) hay que repetir la
+consulta agregando ese `departure_token`. `flight_monitor.py` hace esto
+automáticamente (`obtener_respuesta_ida` + `obtener_respuesta_vuelta` en el
+código) para poder mostrar horarios y escalas de los dos tramos — es lo que
+permite que el mail tenga el detalle completo que pediste (hora de salida y
+llegada, fechas, aeropuerto de escala y cuánto dura cada una).
+
+La consecuencia directa es que **cada ruta consume 2 consultas por corrida**,
+no 1 — ver la sección de presupuesto más abajo, porque con 2 rutas eso ya
+roza el límite del plan gratuito de SerpApi.
+
+## Por qué la ruta a Tokio usa `NRT,HND` y no `TYO`
+
+En la primera corrida real, la ruta Roma→Tokio devolvía "sin resultados" con
+`arrival_id=TYO` (el código metropolitano), aunque la misma búsqueda sí
+mostraba vuelos en el sitio de Google Flights. La documentación de SerpApi
+solo confirma soporte explícito para **códigos de aeropuerto individuales,
+separados por coma**, no para códigos de ciudad/metro como TYO. Por eso la
+ruta B busca `NRT,HND` (Narita + Haneda) en vez de depender de `TYO`. Si en
+el futuro sumás otro hub con código metropolitano (por ejemplo `LON` para
+Londres), mejor listar los aeropuertos individuales a mano por la misma
+razón.
+
 ## Otra ambigüedad a verificar una vez a mano: ¿el precio ya es total para 2?
 
 La documentación de SerpApi tampoco aclara si el campo `price`, cuando se
@@ -60,8 +89,10 @@ mitad del número del mail, cambiá el flag a `False` en la línea marcada como
 ## 1. Conseguir la API key de SerpApi
 
 1. Creá una cuenta en [serpapi.com](https://serpapi.com/users/sign_up).
-2. El plan gratuito da 100 búsquedas/mes — ver la sección de presupuesto más
-   abajo, con 2 rutas monitoreadas a diario alcanza (60/mes).
+2. El plan gratuito da 100 búsquedas/mes — leé la sección de presupuesto más
+   abajo antes de activar el cron diario: con 2 rutas y detalle de ida+vuelta
+   ya son 120/mes, por encima del plan gratis (hay que correr día por medio
+   o pasar a un plan pago).
 3. Copiá la API key desde el [dashboard](https://serpapi.com/manage-api-key).
 
 ## 2. Generar el app password de Gmail
@@ -137,19 +168,20 @@ elemento nuevo con un `"codigo"` único:
 ```python
 {
     "codigo": "B_MAD",
-    "nombre": "Madrid (MAD) - Tokio (TYO)",
+    "nombre": "Madrid (MAD) - Tokio (NRT/HND)",
     "origen": "MAD",
-    "destino": "TYO",
+    "destino": "NRT,HND",  # aeropuertos individuales, no el codigo metropolitano TYO (ver mas arriba)
     "ida": "2027-04-12",
     "vuelta": "2027-04-24",
     "suplemento_valija": 140,
     "fixture": DIRECTORIO_BASE / "fixtures" / "route_b.json",
+    "fixture_vuelta": DIRECTORIO_BASE / "fixtures" / "route_b_vuelta.json",
 },
 ```
 
 Ya hay 3 hubs alternativos (MAD, IST, DOH) comentados al final de `RUTAS`,
-listos para descomentar. **Ojo con la cuota**: cada ruta nueva son ~30
-consultas más por mes si corre todos los días (ver abajo).
+listos para descomentar. **Ojo con la cuota**: cada ruta nueva son ~60
+consultas más por mes si corre todos los días (2 por corrida, ver abajo).
 
 El total del viaje que se calcula en el mail siempre es la suma de **todas**
 las rutas que tengan éxito ese día — si comparás varios hubs a la vez, vas a
@@ -158,14 +190,18 @@ querer mirar cada tarjeta por separado en vez del bloque de total, o ajustar
 
 ## Presupuesto de consultas a SerpApi
 
-El plan gratuito de SerpApi da 100 búsquedas/mes. Con el cron diario:
+El plan gratuito de SerpApi da 100 búsquedas/mes. Cada ruta gasta **2
+consultas por corrida** (ida + vuelta, ver más arriba). Con el cron diario:
 
-- 2 rutas × 1 consulta/día × ~30 días = **60 consultas/mes**.
-- Cada ruta adicional (MAD, IST, DOH...) suma ~30 consultas/mes más.
+- 2 rutas × 2 consultas × ~30 días = **120 consultas/mes** — ya supera el
+  plan gratuito de 100/mes.
+- Cada ruta adicional (MAD, IST, DOH...) suma ~60 consultas más por mes.
 
-Si te quedás corto de cuota (por ejemplo al activar un tercer hub), la forma
-más simple de bajar el consumo es correr día por medio en vez de todos los
-días. En `.github/workflows/monitor.yml`, cambiar:
+Opciones si te pasás de cuota:
+
+1. **Correr día por medio** (más simple, gratis): baja las 2 rutas actuales
+   a ~60 consultas/mes, con margen para sumar algún hub más adelante. En
+   `.github/workflows/monitor.yml`, cambiar:
 
 ```yaml
 - cron: "0 12 * * *"        # todos los días a las 12:00 UTC
@@ -176,6 +212,11 @@ por:
 ```yaml
 - cron: "0 12 */2 * *"      # día por medio
 ```
+
+2. **Pasar a un plan pago de SerpApi**: si preferís mantener la corrida
+   diaria con las 2 rutas (o sumar hubs), el primer escalón pago (5.000
+   búsquedas/mes) sobra de sobra. Frente al costo de los pasajes, suele ser
+   la opción más simple.
 
 ## Manejo de errores
 
@@ -199,8 +240,10 @@ esperable que alguna ruta devuelva vacío.
 flight_monitor.py              # script principal, toda la config arriba del archivo
 .github/workflows/monitor.yml  # cron diario 09:00 ARG + workflow_dispatch
 fixtures/                      # respuestas de ejemplo de SerpApi, para --dry-run
-  route_a.json                 # EZE-FCO con una tarifa basica (se descarta) y una normal
-  route_b.json                 # FCO-TYO, mismo patron
+  route_a.json                 # EZE-FCO, tramo de ida: una tarifa basica (se descarta) y una normal
+  route_a_vuelta.json          # EZE-FCO, tramo de vuelta (respuesta simulada tras el departure_token)
+  route_b.json                 # FCO-NRT/HND, tramo de ida, mismo patron
+  route_b_vuelta.json          # FCO-NRT/HND, tramo de vuelta
   route_sin_resultados.json    # simula "Google no devolvio resultados" para probar errores
 preview.html                   # ejemplo del mail generado con --dry-run --no-mail
 prices.json                    # historico, se crea y commitea solo, no tocar a mano
@@ -210,11 +253,23 @@ prices.json                    # historico, se crea y commitea solo, no tocar a 
 
 - El texto de `extensions` que usa el heurístico de equipaje viene en inglés
   a propósito (`hl=en`); si se cambia el idioma de resultados hay que
-  actualizar `PALABRAS_CLAVE_SIN_VALIJA` a juego.
+  actualizar `PALABRAS_CLAVE_SIN_VALIJA` a juego. El heurístico se aplica por
+  separado al tramo de ida y al de vuelta, porque Google puede marcarlos
+  distinto.
 - El historial (`prices.json`) solo se actualiza en corridas reales
   (sin `--dry-run`), para que los datos de los fixtures nunca contaminen el
-  histórico real de precios.
+  histórico real de precios. Solo guarda el resumen (precio, aerolínea,
+  escalas, duración) — el detalle de horarios/escalas de cada tramo se arma
+  al vuelo para el mail y no se persiste, para no hacer crecer el archivo
+  todos los días.
 - Si se corre el script dos veces el mismo día (por ejemplo, cron +
   `workflow_dispatch` manual), la segunda corrida **reemplaza** la entrada
   del día en vez de duplicarla, así el mínimo histórico y la variación
   "vs. ayer" no se distorsionan.
+- El precio final que se guarda y se muestra sale de la respuesta del
+  **segundo** llamado (la de la vuelta, ya con el `departure_token`), porque
+  esa es la que reflejaría el total combinado ida+vuelta. La estructura
+  exacta de esa segunda respuesta no está 100% documentada por SerpApi; se
+  asumió por simetría con la primera (mismo formato `best_flights`/
+  `other_flights`/`price_insights`), y quedó validada contra una corrida real
+  antes de darla por buena.

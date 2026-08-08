@@ -1,0 +1,102 @@
+{
+  "search_metadata": {
+    "status": "Success",
+    "google_flights_url": "https://www.google.com/travel/flights?q=Flights%20from%20EZE%20to%20FCO"
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "departure_id": "EZE",
+    "arrival_id": "FCO",
+    "outbound_date": "2027-04-10",
+    "return_date": "2027-04-25",
+    "adults": 2,
+    "currency": "USD",
+    "type": "1",
+    "departure_token": "EJEMPLO_TOKEN_A_2"
+  },
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeropuerto Leonardo da Vinci de Fiumicino", "id": "FCO", "time": "2027-04-25 07:15"},
+          "arrival_airport": {"name": "Aeropuerto de Barcelona-El Prat", "id": "BCN", "time": "2027-04-25 09:05"},
+          "duration": 110,
+          "airline": "Vueling",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/VY.png",
+          "flight_number": "VY 6032",
+          "travel_class": "Economy"
+        },
+        {
+          "departure_airport": {"name": "Aeropuerto de Barcelona-El Prat", "id": "BCN", "time": "2027-04-25 12:30"},
+          "arrival_airport": {"name": "Aeropuerto Internacional Ministro Pistarini", "id": "EZE", "time": "2027-04-25 22:15"},
+          "duration": 705,
+          "airline": "Level",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/XY.png",
+          "flight_number": "XY 5123",
+          "travel_class": "Economy"
+        }
+      ],
+      "layovers": [
+        {"duration": 205, "name": "Aeropuerto de Barcelona-El Prat", "id": "BCN"}
+      ],
+      "total_duration": 1020,
+      "carbon_emissions": {"this_flight": 655000, "typical_for_this_route": 598000, "difference_percent": 9},
+      "price": 845,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/XY.png",
+      "extensions": [
+        "Average legroom (30 in)",
+        "In-seat power & USB outlets",
+        "Carbon emissions estimate: 655 kg"
+      ],
+      "booking_token": "EJEMPLO_BOOKING_A_1"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeropuerto Leonardo da Vinci de Fiumicino", "id": "FCO", "time": "2027-04-25 06:40"},
+          "arrival_airport": {"name": "Aeropuerto Adolfo Suárez Madrid-Barajas", "id": "MAD", "time": "2027-04-25 08:50"},
+          "duration": 130,
+          "airline": "Iberia",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IB.png",
+          "flight_number": "IB 3257",
+          "travel_class": "Economy"
+        },
+        {
+          "departure_airport": {"name": "Aeropuerto Adolfo Suárez Madrid-Barajas", "id": "MAD", "time": "2027-04-25 10:20"},
+          "arrival_airport": {"name": "Aeropuerto Internacional Ministro Pistarini", "id": "EZE", "time": "2027-04-25 20:05"},
+          "duration": 705,
+          "airline": "Iberia",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IB.png",
+          "flight_number": "IB 6843",
+          "travel_class": "Economy"
+        }
+      ],
+      "layovers": [
+        {"duration": 90, "name": "Aeropuerto Adolfo Suárez Madrid-Barajas", "id": "MAD"}
+      ],
+      "total_duration": 925,
+      "carbon_emissions": {"this_flight": 612000, "typical_for_this_route": 598000, "difference_percent": 2},
+      "price": 780,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IB.png",
+      "extensions": [
+        "Basic Economy",
+        "Checked baggage for a fee",
+        "Bag and fare conditions depend on the return flight"
+      ],
+      "booking_token": "EJEMPLO_BOOKING_A_2"
+    }
+  ],
+  "other_flights": [],
+  "price_insights": {
+    "lowest_price": 780,
+    "price_level": "low",
+    "typical_price_range": [850, 1050],
+    "price_history": [
+      [1754121600, 900],
+      [1754208000, 880],
+      [1754294400, 845]
+    ]
+  }
+}

@@ -63,15 +63,19 @@ UMBRAL_BAJA_PORCENTAJE = 3.0  # % de baja vs. el dia anterior para el prefijo "b
 
 # --- Equipaje despachado ---
 # SerpApi/google_flights NO tiene un filtro de valija despachada (el parametro
-# "bags" es de equipaje de mano). Tampoco expone baggage_prices en la busqueda
-# principal: ese campo solo aparece si se hace una segunda consulta pasando
-# booking_token, lo que duplicaria el consumo de cuota. Con 60 consultas/mes
-# de presupuesto no alcanza, asi que NO se usa ese segundo llamado.
+# "bags" es de equipaje de mano). Existe un campo baggage_prices con precios
+# reales, pero requiere una TERCERA consulta pasando booking_token — eso ya
+# no se hace (ver README, seccion de presupuesto): con el flujo de ida+vuelta
+# de mas abajo ya estamos en 2 consultas por ruta, una tercera lo llevaria a
+# 3x el consumo de cuota.
 #
 # En su lugar: se descartan las opciones cuyo campo "extensions" avisa
 # explicitamente que la valija tiene costo aparte (tarifas Basic/Light), y
 # sobre la opcion mas barata que queda se suma un recargo estimado y
 # configurable por ruta. El mail siempre aclara que el numero es estimado.
+# El heuristico se aplica por separado a ida y a vuelta, porque Google puede
+# marcar cada tramo distinto (ej. "Bag and fare conditions depend on the
+# return flight").
 PALABRAS_CLAVE_SIN_VALIJA = [
     "checked baggage for a fee",
     "checked bag for a fee",
@@ -97,6 +101,7 @@ RUTAS = [
         "vuelta": "2027-04-25",
         "suplemento_valija": 120,  # USD, total para 2 pax. Ajustar segun aerolinea tipica de la ruta.
         "fixture": DIRECTORIO_BASE / "fixtures" / "route_a.json",
+        "fixture_vuelta": DIRECTORIO_BASE / "fixtures" / "route_a_vuelta.json",
     },
     {
         "codigo": "B",
@@ -113,6 +118,7 @@ RUTAS = [
         "vuelta": "2027-04-24",
         "suplemento_valija": 140,  # USD, total para 2 pax.
         "fixture": DIRECTORIO_BASE / "fixtures" / "route_b.json",
+        "fixture_vuelta": DIRECTORIO_BASE / "fixtures" / "route_b_vuelta.json",
     },
     # --- Hubs alternativos para comparar (descomentar para activar) ---
     # {
@@ -124,6 +130,7 @@ RUTAS = [
     #     "vuelta": "2027-04-24",
     #     "suplemento_valija": 140,
     #     "fixture": DIRECTORIO_BASE / "fixtures" / "route_b.json",
+    #     "fixture_vuelta": DIRECTORIO_BASE / "fixtures" / "route_b_vuelta.json",
     # },
     # {
     #     "codigo": "B_IST",
@@ -134,6 +141,7 @@ RUTAS = [
     #     "vuelta": "2027-04-24",
     #     "suplemento_valija": 140,
     #     "fixture": DIRECTORIO_BASE / "fixtures" / "route_b.json",
+    #     "fixture_vuelta": DIRECTORIO_BASE / "fixtures" / "route_b_vuelta.json",
     # },
     # {
     #     "codigo": "B_DOH",
@@ -144,6 +152,7 @@ RUTAS = [
     #     "vuelta": "2027-04-24",
     #     "suplemento_valija": 140,
     #     "fixture": DIRECTORIO_BASE / "fixtures" / "route_b.json",
+    #     "fixture_vuelta": DIRECTORIO_BASE / "fixtures" / "route_b_vuelta.json",
     # },
 ]
 
@@ -158,8 +167,8 @@ PRICE_LEVEL_ES = {
 # LLAMADAS A LA API / FIXTURES
 # ============================================================================
 
-def construir_parametros(ruta: dict) -> dict:
-    return {
+def construir_parametros(ruta: dict, departure_token: str | None = None) -> dict:
+    params = {
         "engine": "google_flights",
         "api_key": SERPAPI_KEY,
         "departure_id": ruta["origen"],
@@ -172,6 +181,14 @@ def construir_parametros(ruta: dict) -> dict:
         "hl": IDIOMA_RESULTADOS,
         "deep_search": "true",
     }
+    if departure_token:
+        # Round trip en google_flights se pide en 2 pasos: esta primera
+        # llamada (sin token) solo trae el tramo de ida. Para el tramo de
+        # vuelta hay que repetir la misma busqueda agregando el
+        # departure_token de la opcion de ida elegida (ver procesar_ruta).
+        # Eso duplica el consumo de cuota por ruta (ver README).
+        params["departure_token"] = departure_token
+    return params
 
 
 def llamar_serpapi(params: dict) -> dict:
@@ -186,20 +203,28 @@ def llamar_serpapi(params: dict) -> dict:
         raise RuntimeError(f"No se pudo conectar a SerpApi: {exc.reason}") from exc
 
 
-def cargar_fixture(ruta: dict) -> dict:
-    path = Path(ruta["fixture"])
+def cargar_fixture(path: Path) -> dict:
+    path = Path(path)
     if not path.exists():
         raise RuntimeError(f"No existe el fixture {path} para dry-run")
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
-def obtener_respuesta(ruta: dict, dry_run: bool) -> dict:
+def obtener_respuesta_ida(ruta: dict, dry_run: bool) -> dict:
     if dry_run:
-        return cargar_fixture(ruta)
+        return cargar_fixture(ruta["fixture"])
     if not SERPAPI_KEY:
         raise RuntimeError("Falta la variable de entorno SERPAPI_KEY")
     return llamar_serpapi(construir_parametros(ruta))
+
+
+def obtener_respuesta_vuelta(ruta: dict, departure_token: str, dry_run: bool) -> dict:
+    if dry_run:
+        return cargar_fixture(ruta["fixture_vuelta"])
+    if not SERPAPI_KEY:
+        raise RuntimeError("Falta la variable de entorno SERPAPI_KEY")
+    return llamar_serpapi(construir_parametros(ruta, departure_token=departure_token))
 
 
 # ============================================================================
@@ -255,33 +280,71 @@ def resumir_vuelo(elegido: dict) -> dict:
     aerolinea = tramos[0]["airline"] if tramos else "?"
     escalas = max(len(tramos) - 1, 0)
     duracion_min = elegido.get("total_duration", 0)
+    segmentos = [
+        {
+            "aerolinea": t.get("airline", "?"),
+            "numero_vuelo": t.get("flight_number", ""),
+            "origen_id": t["departure_airport"]["id"],
+            "origen_nombre": t["departure_airport"]["name"],
+            "salida": t["departure_airport"]["time"],
+            "destino_id": t["arrival_airport"]["id"],
+            "destino_nombre": t["arrival_airport"]["name"],
+            "llegada": t["arrival_airport"]["time"],
+        }
+        for t in tramos
+    ]
+    escalas_detalle = [
+        {
+            "nombre": l.get("name", "?"),
+            "id": l.get("id", ""),
+            "duracion_min": l.get("duration", 0),
+        }
+        for l in elegido.get("layovers", [])
+    ]
     return {
         "aerolinea": aerolinea,
         "escalas": escalas,
         "duracion_min": duracion_min,
+        "segmentos": segmentos,
+        "escalas_detalle": escalas_detalle,
     }
 
 
+def combinar_metodos_valija(metodo_ida: str, metodo_vuelta: str) -> str:
+    if metodo_ida == metodo_vuelta:
+        return metodo_ida
+    return f"Ida — {metodo_ida} | Vuelta — {metodo_vuelta}"
+
+
 def procesar_ruta(ruta: dict, dry_run: bool) -> dict:
+    """Arma el itinerario completo en 2 pasos (ver construir_parametros):
+    1) busca opciones de ida y elige la mejor,
+    2) con su departure_token, pide las opciones de vuelta que matchean y
+       elige la mejor. El precio final sale de este segundo paso, que ya
+       es el total combinado ida+vuelta para ADULTOS pasajeros."""
     hoy = date.today().isoformat()
     try:
-        respuesta = obtener_respuesta(ruta, dry_run)
-        elegido, metodo_valija = elegir_mejor_opcion(respuesta)
-        precio_base, precio_final, recargo = calcular_precios(ruta, elegido)
-        info_vuelo = resumir_vuelo(elegido)
-        price_level = respuesta.get("price_insights", {}).get("price_level")
+        respuesta_ida = obtener_respuesta_ida(ruta, dry_run)
+        elegido_ida, metodo_ida = elegir_mejor_opcion(respuesta_ida)
 
-        # Diagnostico temporal: confirma si "flights" trae solo el tramo de
-        # ida o el viaje completo (ida+vuelta). Ver README, seccion "Notas de
-        # diseño", antes de tocar esto.
-        tramos = elegido.get("flights", [])
-        if tramos:
-            print(
-                f"[debug] Ruta {ruta['codigo']}: {len(tramos)} tramo(s) "
-                f"{tramos[0]['departure_airport']['id']} {tramos[0]['departure_airport']['time']} "
-                f"-> {tramos[-1]['arrival_airport']['id']} {tramos[-1]['arrival_airport']['time']}",
-                file=sys.stderr,
-            )
+        token = elegido_ida.get("departure_token")
+        if not token:
+            raise RuntimeError("Google no devolvio departure_token: no se puede pedir el tramo de vuelta")
+
+        respuesta_vuelta = obtener_respuesta_vuelta(ruta, token, dry_run)
+        elegido_vuelta, metodo_vuelta = elegir_mejor_opcion(respuesta_vuelta)
+
+        precio_base, precio_final, recargo = calcular_precios(ruta, elegido_vuelta)
+        detalle_ida = resumir_vuelo(elegido_ida)
+        detalle_vuelta = resumir_vuelo(elegido_vuelta)
+        metodo_valija = combinar_metodos_valija(metodo_ida, metodo_vuelta)
+
+        price_level = (
+            respuesta_vuelta.get("price_insights") or respuesta_ida.get("price_insights") or {}
+        ).get("price_level")
+
+        aerolineas = {detalle_ida["aerolinea"], detalle_vuelta["aerolinea"]}
+        aerolinea = detalle_ida["aerolinea"] if len(aerolineas) == 1 else " / ".join(sorted(aerolineas))
 
         return {
             "codigo": ruta["codigo"],
@@ -293,7 +356,13 @@ def procesar_ruta(ruta: dict, dry_run: bool) -> dict:
             "recargo": round(recargo, 2),
             "metodo_valija": metodo_valija,
             "price_level": price_level,
-            **info_vuelo,
+            "aerolinea": aerolinea,
+            "escalas": detalle_ida["escalas"] + detalle_vuelta["escalas"],
+            "duracion_min": detalle_ida["duracion_min"] + detalle_vuelta["duracion_min"],
+            "fecha_ida": ruta["ida"],
+            "fecha_vuelta": ruta["vuelta"],
+            "ida": detalle_ida,
+            "vuelta": detalle_vuelta,
         }
     except Exception as exc:  # una ruta caida no puede tirar abajo todo el script
         return {
@@ -373,6 +442,40 @@ def formatear_duracion(minutos: int) -> str:
     return f"{horas}h {mins:02d}m"
 
 
+def formatear_fecha_hora(valor: str) -> str:
+    return datetime.strptime(valor, "%Y-%m-%d %H:%M").strftime("%d/%m %H:%M")
+
+
+def formatear_fecha_simple(valor: str) -> str:
+    return datetime.strptime(valor, "%Y-%m-%d").strftime("%d/%m/%Y")
+
+
+def itinerario_html(titulo: str, detalle: dict) -> str:
+    filas = []
+    segmentos = detalle.get("segmentos", [])
+    escalas_detalle = detalle.get("escalas_detalle", [])
+    for i, seg in enumerate(segmentos):
+        filas.append(f"""
+          <div style="font-size:13px;color:#333;padding:3px 0;">
+            <strong>{seg['origen_id']}</strong> {formatear_fecha_hora(seg['salida'])}
+            &rarr; <strong>{seg['destino_id']}</strong> {formatear_fecha_hora(seg['llegada'])}
+            <span style="color:#777;">&middot; {seg['aerolinea']} {seg['numero_vuelo']}</span>
+          </div>""")
+        if i < len(escalas_detalle):
+            e = escalas_detalle[i]
+            filas.append(f"""
+          <div style="font-size:12px;color:#8a6d00;padding:1px 0 6px 14px;">
+            Escala en {e['nombre']} ({e['id']}): {formatear_duracion(e['duracion_min'])}
+          </div>""")
+    return f"""
+    <div style="margin-top:10px;border-top:1px solid #e1e4e8;padding-top:8px;">
+      <div style="font-size:12px;font-weight:700;color:#444;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:2px;">
+        {titulo}
+      </div>
+      {"".join(filas)}
+    </div>"""
+
+
 def variacion_html(actual: float, anterior: float | None) -> str:
     if anterior is None:
         return '<span style="color:#666;">sin dato previo</span>'
@@ -448,10 +551,12 @@ def tarjeta_ruta_html(resultado: dict, variacion: dict) -> str:
             {formatear_moneda(resultado['precio_final'])}
             <span style="font-size:13px;font-weight:400;color:#666;">(2 pasajeros)</span>
           </div>
-          <div style="font-size:13px;color:#444;margin:4px 0 10px 0;">
-            {resultado['aerolinea']} &middot; {resultado['escalas']} escala(s) &middot; {formatear_duracion(resultado['duracion_min'])}
+          <div style="font-size:13px;color:#444;margin:4px 0 2px 0;">
+            {resultado['aerolinea']} &middot; {resultado['escalas']} escala(s) en total &middot; {formatear_duracion(resultado['duracion_min'])} de vuelo
           </div>
-          <div style="margin-bottom:6px;">
+          {itinerario_html(f"Ida &middot; {formatear_fecha_simple(resultado['fecha_ida'])}", resultado['ida'])}
+          {itinerario_html(f"Vuelta &middot; {formatear_fecha_simple(resultado['fecha_vuelta'])}", resultado['vuelta'])}
+          <div style="margin:10px 0 6px 0;">
             vs. ayer: {variacion_html(resultado['precio_final'], variacion['anterior'])}
           </div>
           <div style="font-size:13px;color:#444;margin-bottom:6px;">
