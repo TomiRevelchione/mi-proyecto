@@ -8,7 +8,7 @@
         "fecha": "2026-08-08",
         "precio_base": 2291.0,
         "precio_final": 2411.0,
-        "price_level": "typical",
+        "price_level": "low",
         "recargo": 120.0
       }
     ],
