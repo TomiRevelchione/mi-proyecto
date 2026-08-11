@@ -30,6 +30,16 @@
         "precio_final": 3168.0,
         "price_level": "low",
         "recargo": 120.0
+      },
+      {
+        "aerolinea": "Air Europa",
+        "duracion_min": 2070,
+        "escalas": 2,
+        "fecha": "2026-08-11",
+        "precio_base": 3329.0,
+        "precio_final": 3449.0,
+        "price_level": "low",
+        "recargo": 120.0
       }
     ],
     "B": [
@@ -62,6 +72,16 @@
         "precio_final": 2901.0,
         "price_level": "typical",
         "recargo": 140.0
+      },
+      {
+        "aerolinea": "Etihad",
+        "duracion_min": 2255,
+        "escalas": 2,
+        "fecha": "2026-08-11",
+        "precio_base": 2756.0,
+        "precio_final": 2896.0,
+        "price_level": "typical",
+        "recargo": 140.0
       }
     ]
   },
@@ -77,6 +97,10 @@
     {
       "fecha": "2026-08-10",
       "total": 6069.0
+    },
+    {
+      "fecha": "2026-08-11",
+      "total": 6345.0
     }
   ]
 }
